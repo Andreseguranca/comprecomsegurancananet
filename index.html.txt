@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<!-- Chosen Palette: Calm Neutral & Secure Blue (Fundo: slate-50, Texto: slate-800, Destaques: blue-600, Alertas: red-600) -->
+<!-- Application Structure Plan: A estrutura será uma SPA (Single Page Application) com navegação principal por Abas (Tabs). Isso permite ao usuário focar em um grande tema de cada vez (Introdução, Tipos de Golpes, Prevenção, Ação). Foi adicionada uma nova aba "Sites Fantasma" para dar foco a este tipo de golpe específico, mantendo o fluxo lógico: Contexto -> Tipos Comuns -> Ameaça Focada -> Prevenção -> Ação. O novo Analisador LLM foi inserido na seção 'Prevenção' para oferecer uma ferramenta prática de desconfiança ativa. Dentro das abas, usarei componentes interativos: um 'visualizador de conteúdo' para os 'Tipos de Golpes' e um 'accordion' para as dicas de 'Prevenção'. Essa estrutura foi escolhida por ser mais interativa e menos intimidadora do que uma longa rolagem de texto, permitindo ao usuário explorar o conteúdo de forma não linear e focada. -->
+<!-- Visualization & Content Choices: O relatório fonte é puramente textual (um guia) e não contém dados quantitativos. A visualização da informação é feita através de componentes de UI interativos para organizar o conteúdo qualitativo (Tabs, Visualizador de Conteúdo e Accordion). NOVO RECURSO LLM: O "Analisador de Mensagens Suspeitas" usa a API Gemini para processar texto (mensagem suspeita) e retornar um JSON estruturado com o Nível de Risco (ALTO/MEDIO/BAIXO), Sinais de Alerta e Análise Completa. Isso transforma uma dica passiva (desconfie) em uma ferramenta de ação direta. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo: Segurança Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .tab.active {
+            background-color: #2563eb; /* bg-blue-600 */
+            color: white;
+            font-weight: 600;
+        }
+        .scam-item.active {
+            background-color: #dbeafe; /* bg-blue-100 */
+            color: #1d4ed8; /* text-blue-700 */
+            font-weight: 600;
+        }
+        .accordion-content {
+            display: none;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .accordion-content.open {
+            display: block;
+        }
+        .icon-plus, .icon-minus {
+            display: inline-block;
+            width: 1.25rem;
+            height: 1.25rem;
+            text-align: center;
+            line-height: 1.25rem;
+        }
+        .icon-minus {
+            display: none;
+        }
+        .accordion-toggle.open .icon-plus {
+            display: none;
+        }
+        .accordion-toggle.open .icon-minus {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 leading-relaxed">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <h1 class="text-2xl md:text-3xl font-bold text-blue-700">Não caia mais em golpes na internet</h1>
+            <p class="text-lg text-slate-600">O Guia Interativo para Comprar Online com Segurança</p>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white shadow-md -mt-px">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row -mb-px">
+                <button class="tab active text-slate-700 hover:text-blue-600 hover:bg-slate-100 py-4 px-6 text-left sm:text-center text-base font-medium rounded-t-lg transition-colors duration-200" data-tab="page-inicio">
+                    <span class="text-2xl mr-2">🏠</span> Início
+                </button>
+                <button class="tab text-slate-700 hover:text-blue-600 hover:bg-slate-100 py-4 px-6 text-left sm:text-center text-base font-medium rounded-t-lg transition-colors duration-200" data-tab="page-golpes">
+                    <span class="text-2xl mr-2">🎣</span> Tipos de Golpes
+                </button>
+                <button class="tab text-slate-700 hover:text-blue-600 hover:bg-slate-100 py-4 px-6 text-left sm:text-center text-base font-medium rounded-t-lg transition-colors duration-200" data-tab="page-fantasma">
+                    <span class="text-2xl mr-2">👻</span> Sites Fantasma
+                </button>
+                <button class="tab text-slate-700 hover:text-blue-600 hover:bg-slate-100 py-4 px-6 text-left sm:text-center text-base font-medium rounded-t-lg transition-colors duration-200" data-tab="page-prevencao">
+                    <span class="text-2xl mr-2">🛡️</span> Como se Proteger
+                </button>
+                <button class="tab text-slate-700 hover:text-blue-600 hover:bg-slate-100 py-4 px-6 text-left sm:text-center text-base font-medium rounded-t-lg transition-colors duration-200" data-tab="page-acao">
+                    <span class="text-2xl mr-2">🚨</span> Fui Vítima, e Agora?
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 min-h-screen">
+
+        <!-- Page 1: Início -->
+        <section id="page-inicio" class="page active space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4">Capítulo 1: O Cenário Digital e a Ascensão dos Golpes</h2>
+                <p class="text-lg text-slate-600 mb-6">Bem-vindo ao seu guia de autodefesa digital. Esta seção apresenta o panorama atual da vida conectada, os riscos que enfrentamos e as graves consequências dos golpes online, que vão muito além do dinheiro.</p>
+
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">1.1. Introdução: A vida conectada e os riscos invisíveis.</h3>
+                        <p>Vivemos na era da conveniência digital. Comprar, pagar contas, trabalhar e nos comunicar se tornou instantâneo, realizado na palma da mão. No entanto, essa facilidade trouxe um risco invisível, mas real: a ascensão dos golpes online. Este e-book é o seu primeiro passo para a autodefesa. Entender o ambiente virtual não é apenas sobre usar a tecnologia, mas sobre reconhecer e evitar as armadilhas digitais que se multiplicam a cada dia. A vigilância é a nova moeda de segurança.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">1.2. O Perfil do Golpista Digital e a Engenharia Social.</h3>
+                        <p class="mb-4">Ao contrário de assaltantes tradicionais, o golpista moderno raramente usa força bruta ou invasões complexas de sistemas. Ele se especializa em manipulação psicológica, uma técnica conhecida como <strong>Engenharia Social</strong>.</p>
+                        <p class="mb-4">O golpista digital é um mestre em simular confiança, urgência ou autoridade. Ele não "hackeia" seu computador; ele induz você, a vítima, a entregar voluntariamente seus próprios dados, senhas ou dinheiro. Isso pode ser feito através de:</p>
+                        <ul class="list-none space-y-3">
+                            <li class="flex items-start"><span class="flex-shrink-0 text-center text-lg text-red-600 mr-3">❗️</span> <strong>Urgência Falsa:</strong> "Sua conta será bloqueada em 5 minutos!"</li>
+                            <li class="flex items-start"><span class="flex-shrink-0 text-center text-lg text-red-600 mr-3">❗️</span> <strong>Autoridade Simulada:</strong> "Sou do seu banco e preciso confirmar seus dados."</li>
+                            <li class="flex items-start"><span class="flex-shrink-0 text-center text-lg text-red-600 mr-3">❗️</span> <strong>Oportunidade Irresistível:</strong> "Clique aqui e ganhe um prêmio inacreditável!"</li>
+                        </ul>
+                        <p class="mt-4">Reconhecer que o fator humano é o elo mais fraco da segurança digital é o que nos permite combatê-los.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">1.3. Consequências dos Golpes</h3>
+                        <p class="mb-4">As perdas causadas por um golpe vão muito além do prejuízo financeiro imediato. As consequências são profundas e duradouras:</p>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="bg-red-50 border border-red-200 p-4 rounded-lg">
+                                <h4 class="font-bold text-red-700 mb-1">Prejuízo Financeiro</h4>
+                                <p class="text-sm">Perda direta de valores em transações, compras não entregues ou acesso indevido a contas bancárias e cartões.</p>
+                            </div>
+                            <div class="bg-red-50 border border-red-200 p-4 rounded-lg">
+                                <h4 class="font-bold text-red-700 mb-1">Roubo de Identidade</h4>
+                                <p class="text-sm">Dados roubados (CPF, RG) usados em outras fraudes, como empréstimos ou abertura de contas em seu nome, gerando uma longa dor de cabeça legal.</p>
+                            </div>
+                            <div class="bg-red-50 border border-red-200 p-4 rounded-lg">
+                                <h4 class="font-bold text-red-700 mb-1">Abalo Emocional</h4>
+                                <p class="text-sm">A vítima frequentemente lida com sentimentos de vergonha, culpa e medo, reforçando a importância da prevenção.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 2: Tipos de Golpes -->
+        <section id="page-golpes" class="page space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4">Capítulo 2: Os Golpes Mais Comuns (e Como Eles Funcionam)</h2>
+                <p class="text-lg text-slate-600 mb-6">Conhecer as táticas do inimigo é a melhor forma de se proteger. Nesta seção, explore os golpes mais prevalentes no ambiente digital. Clique em cada tipo de golpe na lista à esquerda para carregar os detalhes à direita.</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+                <div class="md:flex">
+                    <!-- Navigation List -->
+                    <nav class="md:w-1/3 bg-slate-50 border-r border-slate-200">
+                        <ul class="p-2 space-y-1">
+                            <li><button class="scam-item active w-full text-left px-4 py-3 rounded-md hover:bg-blue-50 transition-colors duration-150" data-scam="phishing">2.1. Phishing e Pharming</button></li>
+                            <li><button class="scam-item w-full text-left px-4 py-3 rounded-md hover:bg-blue-50 transition-colors duration-150" data-scam="financeiros">2.2. Golpes Financeiros Atuais</button></li>
+                            <li><button class="scam-item w-full text-left px-4 py-3 rounded-md hover:bg-blue-50 transition-colors duration-150" data-scam="redes-sociais">2.3. Golpes em Redes Sociais</button></li>
+                            <li><button class="scam-item w-full text-left px-4 py-3 rounded-md hover:bg-blue-50 transition-colors duration-150" data-scam="compras">2.4. Fraudes em Compras Online</button></li>
+                            <li><button class="scam-item w-full text-left px-4 py-3 rounded-md hover:bg-blue-50 transition-colors duration-150" data-scam="oportunidade">2.5. Golpes de Oportunidade</button></li>
+                        </ul>
+                    </nav>
+
+                    <!-- Content Area -->
+                    <article class="md:w-2/3 p-6 md:p-8">
+                        
+                        <div id="scam-default" class="scam-content text-center text-slate-500">
+                            <span class="text-6xl">👈</span>
+                            <h3 class="text-xl font-semibold mt-4">Selecione um golpe na lista ao lado</h3>
+                            <p>Escolha um tópico para ver como ele funciona e aprender a identificá-lo.</p>
+                        </div>
+
+                        <div id="scam-phishing" class="scam-content space-y-4">
+                            <h3 class="text-xl font-semibold mb-2">2.1. Phishing e Pharming: A "pescaria" de dados e a criação de sites falsos.</h3>
+                            <ul>
+                                <li class="mb-2"><strong>Phishing ("Pescaria"):</strong> O criminoso envia comunicações em massa (e-mail, SMS, mensagens de WhatsApp) que imitam perfeitamente instituições confiáveis (bancos, operadoras de cartão, Receita Federal). O objetivo é que você clique em um link malicioso e insira seus dados de login em uma página idêntica à original.</li>
+                                <li><strong>Pharming:</strong> Esta é uma versão mais sofisticada. Mesmo que você digite o endereço correto da loja ou banco, o *pharming* redireciona seu navegador para um site falso através da manipulação do servidor DNS.</li>
+                            </ul>
+                        </div>
+
+                        <div id="scam-financeiros" class="scam-content space-y-4" style="display: none;">
+                            <h3 class="text-xl font-semibold mb-2">2.2. Golpes Financeiros Atuais (Pix Falso, Falsa Central e Mão Fantasma).</h3>
+                            <ul>
+                                <li class="mb-2"><strong>Pix Falso:</strong> O golpista simula a realização de um Pix e apresenta um comprovante falso ou agenda o Pix para um dia distante, pedindo o "reembolso" imediato do valor antes que a vítima perceba que a transferência real nunca foi feita.</li>
+                                <li class="mb-2"><strong>Falsa Central:</strong> Você recebe uma ligação (geralmente de um número que simula ser do seu banco) alertando sobre uma "fraude" em sua conta. Sob a pressão do falso atendente, você é manipulado a realizar transações, instalar aplicativos ou fornecer senhas. <strong class_:"text-red-600">Lembre-se: bancos nunca ligam pedindo para você realizar transações ou fornecer senhas.</strong></li>
+                                <li><strong>Mão Fantasma:</strong> A vítima é induzida a instalar um aplicativo de "segurança" ou "acesso remoto". Este software malicioso dá ao golpista o controle total e silencioso do seu celular, permitindo que ele acesse apps de banco e realize Pix, como se uma "mão fantasma" estivesse operando o seu dispositivo.</li>
+                            </ul>
+                        </div>
+                        
+                        <div id="scam-redes-sociais" class="scam-content space-y-4" style="display: none;">
+                            <h3 class="text-xl font-semibold mb-2">2.3. Golpes em Redes Sociais e Mensageiros (Clonagem de WhatsApp e Perfis Falsos).</h3>
+                            <ul>
+                                <li class="mb-2"><strong>Clonagem de WhatsApp:</strong> O criminoso tenta registrar seu número em outro aparelho. Ele solicita o código de segurança do SMS que você recebeu, geralmente fingindo ser um funcionário de uma loja ou sorteio. Com o código, ele assume sua conta e passa a pedir dinheiro a seus contatos, alegando uma emergência.</li>
+                                <li><strong>Perfis Falsos:</strong> O golpista cria um perfil (Instagram, Facebook, etc.) idêntico ao de um amigo ou familiar. Usando o nome e a foto, ele entra em contato direto, contando uma história de emergência ou pedindo um Pix rápido, explorando o laço de confiança.</li>
+                            </ul>
+                        </div>
+
+                        <div id="scam-compras" class="scam-content space-y-4" style="display: none;">
+                            <h3 class="text-xl font-semibold mb-2">2.4. Fraudes em Compras Online e Classificados.</h3>
+                            <p>Aqui, o foco é o roubo do seu dinheiro ou produto, sem necessarily roubar seus dados de login:</p>
+                            <ul>
+                                <li class="mb-2"><strong>E-commerces Falsos:</strong> Sites de lojas muito bem feitos, mas que vendem produtos a preços irrealistas. A vítima paga, mas a mercadoria nunca é entregue.</li>
+                                <li class="mb-2"><strong>Boletos Falsos:</strong> O criminoso altera o código de barras de um boleto no momento da geração ou envio. O código é válido, mas o beneficiário do pagamento é a conta do golpista, e não a empresa credora.</li>
+                                <li><strong>Classificados (OLX, Marketplace):</strong> O golpe da troca de comprovantes (o Pix é falso) ou, no caso de quem vende, a compra fraudulenta com cartões clonados.</li>
+                            </ul>
+                        </div>
+
+                        <div id="scam-oportunidade" class="scam-content space-y-4" style="display: none;">
+                            <h3 class="text-xl font-semibold mb-2">2.5. Golpes de Oportunidade (Falsa Vaga de Emprego, Pirâmide Financeira).</h3>
+                            <p>Estes golpes exploram a necessidade de lucro e a ambição financeira:</p>
+                            <ul>
+                                <li class="mb-2"><strong>Falsa Vaga de Emprego:</strong> O criminoso anuncia uma vaga de emprego com salário alto, mas exige um pagamento antecipado para "cursos obrigatórios", "taxas de exame" ou "uniforme". O pagamento é o lucro do golpista, e a vaga é inexistente.</li>
+                                <li><strong>Pirâmide Financeira:</strong> Atraem com a promessa de retorno rápido e altíssimo sobre o investimento. Na verdade, o sistema depende exclusivamente da entrada contínua de novos investidores para pagar os mais antigos. O esquema colapsa inevitavelmente, gerando perda total para a maioria.</li>
+                            </ul>
+                        </div>
+
+                    </article>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Page 2.5 (New): Sites Fantasma -->
+        <section id="page-fantasma" class="page space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4 flex items-center"><span class="text-3xl mr-3">👻</span> Sites Fantasma: O Que São e Como Evitar?</h2>
+                <p class="text-lg text-slate-600 mb-6">Esta seção é dedicada a um tipo de fraude que explora a confiança visual: o site fantasma. Entenda como eles funcionam e aprenda a examinar a URL e a segurança de qualquer página antes de interagir.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm space-y-6">
+                <div>
+                    <h3 class="text-xl font-semibold text-slate-700 mb-2">Definição: O que são Sites Fantasma?</h3>
+                    <p class="mb-4">Sites fantasma (ou sites de fraude) são páginas criadas por criminosos para imitar sites verdadeiros e conhecidos (lojas, bancos, serviços) com o objetivo de roubar seus dados (senhas, informações de cartão de crédito) ou dinheiro.</p>
+                    <p class="bg-blue-50 border-l-4 border-blue-600 p-3 text-blue-800 text-sm italic rounded-md">Eles são armadilhas digitais que parecem legítimas, mas na verdade capturam suas informações para usá-las em fraudes.</p>
+                </div>
+
+                <!-- Sinais de Alerta -->
+                <div class="space-y-4">
+                    <h3 class="text-xl font-bold text-red-600 mb-3 flex items-center"><span class="text-3xl mr-3">🚨</span> Sinais de Alerta</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <h4 class="font-bold text-red-700 mb-1 flex items-center">URL (Endereço) Estranho:</h4>
+                            <p class="text-sm">O endereço na barra de navegação é parecido (ex: *lojaazull.com* em vez de *lojaazul.com*), mas contém erros de digitação ou letras trocadas.</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <h4 class="font-bold text-red-700 mb-1 flex items-center">Falta de Segurança:</h4>
+                            <p class="text-sm">Ausência do cadeado <span class="text-lg">🔒</span> e do protocolo HTTPS no início do endereço. A conexão não é segura.</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <h4 class="font-bold text-red-700 mb-1 flex items-center">Ofertas Suspeitas:</h4>
+                            <p class="text-sm">Preços muito abaixo do valor de mercado (Ex: um iPhone de R$5.000,00 por R$500,00). Desconfie de ofertas boas demais.</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <h4 class="font-bold text-red-700 mb-1 flex items-center">Erros e Mau Design:</h4>
+                            <p class="text-sm">Textos com erros de português, imagens de baixa qualidade ou design amador que não condiz com uma grande empresa.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Como se Proteger -->
+                <div class="space-y-4 pt-4">
+                    <h3 class="text-xl font-bold text-blue-600 mb-3 flex items-center"><span class="text-3xl mr-3">✅</span> Como se Proteger</h3>
+                    <ul class="list-disc list-outside ml-5 space-y-3 text-slate-700">
+                        <li><strong>Verifique a URL:</strong> Sempre confira o endereço na barra de navegação antes de clicar ou inserir dados. Cada letra conta!</li>
+                        <li><strong>Procure o Cadeado:</strong> Certifique-se de que o site possui o cadeado de segurança e que o endereço começa com `https://`.</li>
+                        <li><strong>Nunca Clique em Links de E-mails/SMS Suspeitos:</strong> Se receber um link de uma loja ou banco, não clique. **Digite você mesmo o endereço do site na barra de navegação** para garantir que está no domínio correto.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Page 3: Prevenção -->
+        <section id="page-prevencao" class="page space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4">Capítulo 3: O Escudo da Prevenção: Dicas Essenciais para Não Cair</h2>
+                <p class="text-lg text-slate-600 mb-6">A prevenção é sua ferramenta mais poderosa. Implemente estas dicas de segurança em seu dia a dia. Clique em cada título para expandir e ver os detalhes da recomendação.</p>
+            </div>
+            
+            <!-- Analisador de Mensagens Suspeitas (Gemini API Feature) -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-600 space-y-4">
+                <h3 class="text-2xl font-bold text-blue-700 flex items-center">
+                    <span class="text-3xl mr-3">✨</span> Analisador de Mensagens Suspeitas
+                </h3>
+                <p class="text-slate-600">Cole aqui um e-mail, SMS ou mensagem de WhatsApp que você recebeu e ache suspeita. Nossa inteligência artificial irá analisar os sinais de Engenharia Social, Phishing ou Urgência Falsa.</p>
+                
+                <textarea id="message-input" rows="5" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Cole a mensagem completa aqui..."></textarea>
+                
+                <button id="analyze-button" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center">
+                    Analisar Risco de Golpe
+                </button>
+                
+                <div id="analysis-output" class="p-4 rounded-lg hidden">
+                    <!-- Resultado da Análise aqui -->
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Accordion Item 1 -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+                    <button class="accordion-toggle w-full flex justify-between items-center text-left p-5">
+                        <span class="text-lg font-semibold text-blue-700">3.1. A Regra de Ouro: Desconfiança Ativa.</span>
+                        <span class="text-blue-700"><span class="icon-plus">➕</span><span class="icon-minus">➖</span></span>
+                    </button>
+                    <div class="accordion-content px-5 pb-5 text-slate-700">
+                        <p class="mb-4">Adote o ceticismo como padrão. Desconfie de toda e qualquer mensagem que crie senso de urgência, prometa lucros irreais ou solicite informações/dinheiro de forma inesperada.</p>
+                        <p class="font-semibold">O Protocolo SOS (Pare, Pense, Confirme):</p>
+                        <ol class="list-decimal list-inside space-y-1 mt-2">
+                            <li><strong>PARE:</strong> Não clique, não responda, não transfira. Dê uma pausa de 10 segundos.</li>
+                            <li><strong>PENSE:</strong> Isso é normal? Meu banco me ligaria para isso? Meu amigo me pediria dinheiro por um número novo?</li>
+                            <li><strong>CONFIRME:</strong> Use um canal oficial e diferente do que você recebeu a mensagem. Se for um amigo, ligue para ele. Se for o banco, use o aplicativo oficial no seu celular para verificar a situação.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Accordion Item 2 -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+                    <button class="accordion-toggle w-full flex justify-between items-center text-left p-5">
+                        <span class="text-lg font-semibold text-blue-700">3.2. Proteção de Dados e Contas (Senhas Fortes e 2FA).</span>
+                        <span class="text-blue-700"><span class="icon-plus">➕</span><span class="icon-minus">➖</span></span>
+                    </button>
+                    <div class="accordion-content px-5 pb-5 text-slate-700">
+                        <p class="mb-2">Esta é sua primeira linha de defesa:</p>
+                        <ul class="list-disc list-outside ml-5 space-y-2">
+                            <li><strong>Senhas Fortes e Únicas:</strong> Use senhas longas, com caracteres variados (letras maiúsculas, minúsculas, números e símbolos). <strong>Nunca</strong> use a mesma senha para mais de um serviço. Use gerenciadores de senha para facilitar a memorização.</li>
+                            <li><strong>Autenticação de Dois Fatores (2FA):</strong> <strong class="text-red-600">ATIVE</strong> o 2FA (ou verificação em duas etapas) em todas as contas possíveis (e-mail, redes sociais, mensageiros, apps de banco). O 2FA exige um segundo código (geralmente gerado no seu celular) após a senha, tornando o acesso do golpista, mesmo com a senha, quase impossível.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Accordion Item 3 -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+                    <button class="accordion-toggle w-full flex justify-between items-center text-left p-5">
+                        <span class="text-lg font-semibold text-blue-700">3.3. Segurança do Dispositivo (Atualizações e Apps Oficiais).</span>
+                        <span class="text-blue-700"><span class="icon-plus">➕</span><span class="icon-minus">➖</span></span>
+                    </button>
+                    <div class="accordion-content px-5 pb-5 text-slate-700">
+                        <ul class="list-disc list-outside ml-5 space-y-2">
+                            <li><strong>Atualize Sempre:</strong> Mantenha o sistema operacional do seu celular e computador (Windows, iOS, Android) e todos os seus aplicativos sempre atualizados. As atualizações corrigem falhas de segurança que os golpistas tentam explorar.</li>
+                            <li><strong>Lojas Oficiais:</strong> Baixe aplicativos <strong>apenas</strong> da Google Play Store ou App Store. Nunca instale apps de links enviados por terceiros ou de sites desconhecidos. Verifique sempre o nome do desenvolvedor e as avaliações.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Accordion Item 4 -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+                    <button class="accordion-toggle w-full flex justify-between items-center text-left p-5">
+                        <span class="text-lg font-semibold text-blue-700">3.4. Verificação de Links e Remetentes (O Cadeado e o Endereço).</span>
+                        <span class="text-blue-700"><span class="icon-plus">➕</span><span class="icon-minus">➖</span></span>
+                    </button>
+                    <div class="accordion-content px-5 pb-5 text-slate-700">
+                        <ul class="list-disc list-outside ml-5 space-y-2">
+                            <li><strong>Passe o Mouse:</strong> Antes de clicar em qualquer link (e-mail, WhatsApp), passe o mouse sobre ele (no computador) ou pressione-o por alguns segundos (no celular) para ver o endereço real (URL) que será carregado.</li>
+                            <li><strong>Verifique o Cadeado:</strong> Em qualquer site onde você for inserir dados (login, compra), verifique se há o ícone do cadeado ao lado do endereço e se o domínio é o oficial da empresa. Evite endereços com erros de grafia, números ou caracteres estranhos no nome.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Accordion Item 5 -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+                    <button class="accordion-toggle w-full flex justify-between items-center text-left p-5">
+                        <span class="text-lg font-semibold text-blue-700">3.5. Compras Online Seguras.</span>
+                        <span class="text-blue-700"><span class="icon-plus">➕</span><span class="icon-minus">➖</span></span>
+                    </button>
+                    <div class="accordion-content px-5 pb-5 text-slate-700">
+                        <p class="mb-2">Para comprar com tranquilidade:</p>
+                        <ul class="list-disc list-outside ml-5 space-y-2">
+                            <li><strong>Reputação é Tudo:</strong> Antes de uma compra em um site novo, pesquise a reputação da loja no Procon, Reclame Aqui ou em fóruns de consumidores.</li>
+                            <li><strong>Confirme o Beneficiário:</strong> Ao pagar um Pix ou um boleto, confira <strong>sempre</strong> o nome do beneficiário (o CPF/CNPJ). Se a empresa é a "Loja X" e o beneficiário é "Pessoa Física Y", cancele a transação imediatamente.</li>
+                            <li><strong>Prefira o Cartão de Crédito:</strong> Em compras de lojas menos conhecidas, o cartão de crédito oferece um mecanismo de estorno (chargeback) mais robusto e rápido do que o Pix ou boleto. Use um cartão virtual, se possível.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 4: Ação -->
+        <section id="page-acao" class="page space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4">Capítulo 4: O Que Fazer se o Golpe Acontecer?</h2>
+                <p class="text-lg text-slate-600 mb-6">Mesmo com toda a prevenção, se você se tornar uma vítima, agir rapidamente é a chave para minimizar os danos. Siga este plano de ação imediato.</p>
+            </div>
+
+            <div class="grid md:grid-cols-1 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-red-500">
+                    <h3 class="text-xl font-bold text-red-700 mb-3">4.1. Medidas Imediatas (Bloqueio e Contato com o Banco)</h3>
+                    <ul class="list-disc list-outside ml-5 space-y-2">
+                        <li><strong>Altere as Senhas:</strong> Assim que perceber o golpe, altere imediatamente todas as senhas de todas as contas que podem ter sido comprometidas (e-mail, banco, redes sociais).</li>
+                        <li><strong>Contate o Banco Urgente:</strong> Ligue imediatamente para o número oficial do seu banco. Relate a fraude e forneça todos os detalhes da transação. Quanto mais rápido você agir, maior a chance de o banco conseguir o bloqueio ou estorno do valor.</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-red-500">
+                    <h3 class="text-xl font-bold text-red-700 mb-3">4.2. Denúncia e B.O. (Boletim de Ocorrência)</h3>
+                    <ul class="list-disc list-outside ml-5 space-y-2">
+                        <li><strong>Colete Provas:</strong> Tire *prints* de todas as conversas, números de telefone usados, e-mails falsos e comprovantes de transação. Esta documentação é crucial.</li>
+                        <li><strong>Registre o B.O.:</strong> Registre um Boletim de Ocorrência (B.O.) na delegacia mais próxima ou, em muitos casos, de forma online. Descreva o ocorrido detalhadamente, incluindo as provas que você coletou. A denúncia é fundamental para a investigação.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-red-500">
+                    <h3 class="text-xl font-bold text-red-700 mb-3">4.3. Recuperação de Contas (WhatsApp, Redes Sociais)</h3>
+                    <ul class="list-disc list-outside ml-5 space-y-2">
+                        <li><strong>Recuperação de WhatsApp:</strong> Se sua conta foi clonada, desinstale e reinstale o WhatsApp. Ao tentar registrar seu número novamente, o aplicativo enviará um novo código de verificação por SMS. O golpista será desconectado automaticamente.</li>
+                        <li><strong>Redes Sociais:</strong> Use a função "Esqueci a Senha" ou "Recuperar Conta" da plataforma, seguindo o processo de verificação de identidade. Aja rapidamente.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Recurso Adicional Destacado - Movido para dentro da Page-Ação -->
+            <div class="bg-blue-600 p-6 sm:p-8 rounded-xl shadow-lg text-white text-center mt-8">
+                <h3 class="text-2xl font-extrabold mb-3 flex items-center justify-center">
+                    <span class="text-3xl mr-3">⭐</span> RECURSO ESSENCIAL CONTRA GOLPES!
+                </h3>
+                <p class="text-lg font-medium mb-4">Use a ferramenta de verificação antes de qualquer compra ou transação desconhecida.</p>
+                
+                <p class="text-blue-100 mb-2">
+                    <a href="https://www.siteconfiavel.com.br/" target="_blank" class="text-xl font-bold underline hover:text-white transition-colors duration-200">
+                        https://www.siteconfiavel.com.br/
+                    </a>
+                </p>
+                <p class="text-sm italic font-light">Esse site é o melhor site para nunca mais cair em um golpe.</p>
+            </div>
+            
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-300 mt-0">
+        <div class="max-w-5xl mx-auto p-8 md:p-12">
+            <h2 class="text-2xl font-bold text-white mb-4">Conclusão: Tornando-se um Usuário Digital Consciente</h2>
+            <p class="mb-4">Parabéns! Você deu um passo crucial para proteger sua vida financeira e identidade. A segurança não é um destino, mas um processo contínuo. As ameaças evoluem, e a sua vigilância e conhecimento também devem evoluir.</p>
+            <p class="mb-4"><strong>Mantenha-se Informado:</strong> A chave para a segurança digital a longo prazo é a educação constante. Siga os canais de comunicação dos seus bancos e das autoridades de segurança pública para se manter atualizado sobre os novos golpes.</p>
+            <p><strong>Compartilhe o Conhecimento:</strong> Sua segurança depende da segurança de todos ao seu redor. Compartilhe as dicas deste guia com amigos e familiares, especialmente idosos e pessoas com menos familiaridade digital. Ao proteger a si mesmo, você está ajudando a construir uma internet mais segura para todos.</p>
+        </div>
+    </footer>
+
+    <script>
+        
+        const API_KEY = "";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            // --- LLM Feature Elements ---
+            const analyzeButton = document.getElementById('analyze-button');
+            const messageInput = document.getElementById('message-input');
+            const analysisOutput = document.getElementById('analysis-output');
+            
+            if (analyzeButton) {
+                analyzeButton.addEventListener('click', analyzeMessage);
+            }
+
+            // --- Lógica de Navegação por Abas (Tabs) ---
+            const tabs = document.querySelectorAll('.tab');
+            const pages = document.querySelectorAll('.page');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function () {
+                    const tabId = this.getAttribute('data-tab');
+
+                    // Desativar todas as abas e páginas
+                    tabs.forEach(t => t.classList.remove('active'));
+                    pages.forEach(p => p.classList.remove('active'));
+
+                    // Ativar a aba e página clicadas
+                    this.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+
+            // --- Lógica do Visualizador de Golpes (Scam Viewer) ---
+            const scamItems = document.querySelectorAll('.scam-item');
+            const scamContents = document.querySelectorAll('.scam-content');
+            const phishingContent = document.getElementById('scam-phishing');
+
+            // Ativar Phishing por padrão no carregamento da aba
+            function showDefaultScam() {
+                scamContents.forEach(content => content.style.display = 'none');
+                if(phishingContent) phishingContent.style.display = 'block';
+                scamItems.forEach(item => item.classList.remove('active'));
+                const defaultItem = document.querySelector('.scam-item[data-scam="phishing"]');
+                if(defaultItem) defaultItem.classList.add('active');
+            }
+            showDefaultScam();
+            
+            // Adicionar evento de clique para os itens de golpe
+            scamItems.forEach(item => {
+                item.addEventListener('click', function () {
+                    const scamId = this.getAttribute('data-scam');
+
+                    // Desativar todos os conteúdos e itens
+                    scamContents.forEach(content => content.style.display = 'none');
+                    scamItems.forEach(i => i.classList.remove('active'));
+
+                    // Ativar o item e conteúdo clicado
+                    this.classList.add('active');
+                    document.getElementById('scam-' + scamId).style.display = 'block';
+                });
+            });
+
+            // --- Lógica do Accordion ---
+            const accordionToggles = document.querySelectorAll('.accordion-toggle');
+
+            accordionToggles.forEach(toggle => {
+                toggle.addEventListener('click', function () {
+                    const content = this.nextElementSibling;
+                    
+                    // Toggle a classe 'open' no botão (para os ícones) e no conteúdo (para exibir)
+                    this.classList.toggle('open');
+                    content.classList.toggle('open');
+                });
+            });
+            
+            // --- Gemini API Function: Analyze Message ---
+            async function analyzeMessage() {
+                const userMessage = messageInput.value.trim();
+                if (userMessage.length < 50) {
+                    analysisOutput.className = 'p-4 rounded-lg border-l-4 bg-red-100 border-red-500 text-red-800 space-y-3';
+                    analysisOutput.innerHTML = '<p class="font-semibold">Por favor, cole uma mensagem mais longa para uma análise eficaz (mínimo 50 caracteres).</p>';
+                    analysisOutput.classList.remove('hidden');
+                    return;
+                }
+
+                // Estado de carregamento
+                analyzeButton.disabled = true;
+                analyzeButton.innerHTML = 'Analisando... <span class="text-xl animate-spin ml-2">🔄</span>';
+                analysisOutput.classList.add('hidden');
+
+                const systemPrompt = "Você é um analista de segurança digital especializado em Engenharia Social. Analise o texto do usuário estritamente em busca de sinais de phishing, urgência falsa, ofertas inacreditáveis, ou solicitação de dados sensíveis. Retorne a análise no formato JSON estrito fornecido. Níveis de Risco: ALTO (tentativa clara de fraude/phishing), MEDIO (suspeita de tática de manipulação/urgência), BAIXO (texto normal/seguro).";
+
+                const payload = {
+                    contents: [{ parts: [{ text: `Analise esta mensagem: "${userMessage}"` }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "risco": { "type": "STRING", "description": "Nível de Risco: ALTO, MEDIO ou BAIXO." },
+                                "sinais_alerta": { 
+                                    "type": "ARRAY", 
+                                    "items": { "type": "STRING" },
+                                    "description": "Lista de 3 a 5 pontos específicos que indicam o risco (Ex: 'Urgência irracional', 'Solicitação de senhas', 'Link estranho')." 
+                                },
+                                "analise_completa": { "type": "STRING", "description": "Resumo conciso da análise e recomendação de segurança para o usuário." }
+                            }
+                        }
+                    }
+                };
+
+                let attempts = 0;
+                const maxAttempts = 3;
+                let success = false;
+                let result = null;
+
+                while (attempts < maxAttempts && !success) {
+                    try {
+                        const response = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+
+                        const jsonResponse = await response.json();
+                        const textContent = jsonResponse.candidates?.[0]?.content?.parts?.[0]?.text;
+                        
+                        if (textContent) {
+                            result = JSON.parse(textContent);
+                            success = true;
+                        } else {
+                            throw new Error("Resposta do LLM vazia ou inválida.");
+                        }
+                    } catch (error) {
+                        attempts++;
+                        if (attempts < maxAttempts) {
+                            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempts - 1)));
+                        } else {
+                            console.error("Erro na comunicação com a API Gemini:", error);
+                            result = {
+                                risco: "ERRO",
+                                sinais_alerta: ["Não foi possível completar a análise."],
+                                analise_completa: "Ocorreu um erro ao processar a requisição. Verifique sua conexão e tente novamente."
+                            };
+                        }
+                    }
+                }
+
+                // Finalizar estado de carregamento
+                analyzeButton.disabled = false;
+                analyzeButton.innerHTML = 'Analisar Risco de Golpe';
+                
+                // Exibir Resultado
+                displayAnalysis(result);
+            }
+            
+            function displayAnalysis(data) {
+                if (data.risco === "ERRO" || data.risco === undefined) {
+                    analysisOutput.className = 'p-4 rounded-lg border-l-4 bg-red-100 border-red-500 text-red-800 space-y-3';
+                    analysisOutput.innerHTML = `<h4 class="text-xl font-bold">Análise Falhou</h4><p>${data.analise_completa}</p>`;
+                    analysisOutput.classList.remove('hidden');
+                    return;
+                }
+                
+                let colorClass, riskText;
+                switch (data.risco) {
+                    case 'ALTO':
+                        colorClass = 'bg-red-100 border-red-500 text-red-800';
+                        riskText = 'ALTO RISCO DE GOLPE ❌';
+                        break;
+                    case 'MEDIO':
+                        colorClass = 'bg-yellow-100 border-yellow-500 text-yellow-800';
+                        riskText = 'RISCO MÉDIO ⚠️';
+                        break;
+                    case 'BAIXO':
+                        colorClass = 'bg-green-100 border-green-500 text-green-800';
+                        riskText = 'RISCO BAIXO ✅';
+                        break;
+                    default:
+                        colorClass = 'bg-slate-100 border-slate-500 text-slate-800';
+                        riskText = 'RISCO INDETERMINADO';
+                }
+
+                const alertsHtml = Array.isArray(data.sinais_alerta) ? 
+                    data.sinais_alerta.map(sinal => `<li class="font-medium">${sinal}</li>`).join('') :
+                    '<li class="font-medium">Não foi possível listar os sinais específicos.</li>';
+
+                analysisOutput.className = `p-4 rounded-lg border-l-4 ${colorClass} space-y-3`;
+                analysisOutput.innerHTML = `
+                    <h4 class="text-xl font-bold">${riskText}</h4>
+                    
+                    <div class="space-y-2">
+                        <p class="font-semibold mb-1">Principais Sinais Encontrados:</p>
+                        <ul class="list-disc list-outside ml-5 space-y-1">${alertsHtml}</ul>
+                    </div>
+
+                    <div>
+                        <p class="font-semibold mb-1">Análise do Especialista:</p>
+                        <p>${data.analise_completa}</p>
+                    </div>
+                `;
+                analysisOutput.classList.remove('hidden');
+            }
+        });
+    </script>
+
+</body>
+</html>
